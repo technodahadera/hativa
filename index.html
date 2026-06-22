@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape">
+    <title>Platform Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap');
+        :root { --primary: #00f2ff; --bg-dark: #0a0f1e; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Assistant', sans-serif; background-color: var(--bg-dark); color: white; overflow: hidden; }
+        .screen { display: none; width: 100vw; height: 100vh; background-size: cover; background-repeat: no-repeat; background-position: center; position: relative; }
+        .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .nav-btn { cursor: pointer; transition: transform 0.3s ease; }
+        .btn-next { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 120px; z-index: 100; animation: pulse 2s infinite; }
+        .btn-next-adj { position: fixed; bottom: 20px; left: 75%; width: 100px; z-index: 100; animation: pulse 2s infinite; }
+        .btn-prev { position: fixed; bottom: 20px; right: 20px; width: 70px; z-index: 100; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        
+        .stations-grid-wrapper { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; width: 100%; padding: 0 20px; }
+        .stations-row { display: flex; justify-content: center; align-items: center; gap: 20px; width: 100%; }
+        .station-item { position: relative; cursor: pointer; text-align: center; width: 15%; max-width: 120px; }
+        .station-logo { width: 100%; border-radius: 20px; border: 2px solid var(--primary); }
+        .station-item.completed { filter: grayscale(1); cursor: default; }
+        .check-mark { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px; background: #22c55e; border-radius: 50%; display: none; justify-content: center; align-items: center; font-size: 16px; }
+        .completed .check-mark { display: flex; }
+        
+        .code-display { display: flex; gap: 10px; margin-top: 10px; }
+        .code-slot { width: 45px; height: 45px; border: 2px solid var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; background: rgba(0,0,0,0.5); color: var(--primary); }
+        
+        #score-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 5px 20px; border-radius: 30px; border: 1px solid var(--primary); z-index: 1000; font-size: 1rem; display: none; }
+        .hitech-input { background: rgba(15, 23, 42, 0.9); border: 1px solid var(--primary); color: white; padding: 8px; border-radius: 8px; font-size: 1.2rem; width: 220px; text-align: center; }
+        .input-container { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; }
+        #feedback-box { position: fixed; top: 10%; left: 50%; transform: translateX(-50%); background: rgba(255, 0, 0, 0.9); color: white; padding: 10px 20px; border-radius: 10px; display: none; z-index: 5000; }
+        .title-header { font-size: 3rem; font-weight: 800; color: white; text-align: center; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 20px; }
+        .reset-btn { position: fixed; top: 10px; right: 10px; background: #ef4444; color: white; padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
+        
+        .content-box { text-align: center; color: white; font-size: 1.3rem; line-height: 1.4; max-width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center; height: auto; padding: 20px; background: rgba(0,0,0,0.6); border-radius: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="score-bar">ניקוד: <span id="current-score">0</span> / 100</div>
+    <div id="feedback-box"></div>
+
+    <div id="screen-1" class="screen active" style="background-image: url('https://lh3.googleusercontent.com/d/1ZX5bzt5xMlaFlCeKoD2Vk1_XB2LmjUkd');">
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" id="next-1" class="nav-btn btn-next hidden" onclick="goToScreen(2)">
+    </div>
+
+    <div id="screen-2" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            משתתפים.ות יקרים.ות,<br>
+            הטכנודע והחטיבה העליונה המתחדשת - בית ספר עולם - חוברים יחד כדי להוביל אתכם.ן למסע של גילוי ויצירה.<br>
+            משימתכם.ן: לעבור בין 5 תחנות ברחבי המתחם. בכל תחנה תפגשו אתגר שיחבר בין עולמות הערכים המשותפים שלנו.<br>
+            בסיום כל משימה, תצטרכו לפצח קוד סודי: שילוב של 2-3 מילים שמחברות בין החטיבה העליונה המתחדשת - בית ספר עולם ל"טכנודע".<br>
+            פתרו את המשימות, אספו את המספרים שירכיבו את קוד הכספת וגלו את המסר שמסתתר. לזוכים ממתינה הפתעה עבור פעילות לחדר המורים.
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1Ws5UkKh7F8iq_rFtr03q1ZSbCp6DViCj" class="nav-btn btn-prev" onclick="goToScreen(1)">
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" id="next-2" class="nav-btn btn-next-adj hidden" onclick="goToScreen(3)">
+    </div>
+
+    <div id="screen-3" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/1p4e6TPmUOakRTr2pca4c_M0wpXO6IDbc');">
+        <div class="reset-btn" onclick="goToScreen(1)">חזור להתחלה</div>
+        <div class="stations-grid-wrapper">
+            <h1 class="title-header">המשימות</h1>
+            <div class="stations-row">
+                <div class="station-item" id="st-talent" onclick="startTalent()"><img src="https://lh3.googleusercontent.com/d/1U4r31enRyZ8MrewXHI0nifDSOn50dIDp" class="station-logo"><div class="check-mark">✓</div></div>
+                <div class="station-item" id="st-air" onclick="startAir()"><img src="https://lh3.googleusercontent.com/d/1rcjUE42_xV47O4DYKLqLlozaWYQCi4LI" class="station-logo"><div class="check-mark">✓</div></div>
+                <div class="station-item" id="st-newton" onclick="startNewton()"><img src="https://lh3.googleusercontent.com/d/157alt-wanG9o4bfrh7EKcArCsP7MLR6j" class="station-logo"><div class="check-mark">✓</div></div>
+                <div class="station-item" id="st-pioneers" onclick="startPioneers()"><img src="https://lh3.googleusercontent.com/d/1524RH4wN4_onPI2iGTjx-TQ-wJ8MX8Ot" class="station-logo"><div class="check-mark">✓</div></div>
+                <div class="station-item" id="st-know" onclick="startKnow()"><img src="https://lh3.googleusercontent.com/d/19yJK_uNASVTUhi-5ybju8KdSilpZ-Xgy" class="station-logo"><div class="check-mark">✓</div></div>
+            </div>
+            <h2 class="text-white text-xl font-bold mt-2">קוד הכספת</h2>
+            <div class="code-display">
+                <div class="code-slot" id="slot-1">_</div>
+                <div class="code-slot" id="slot-2">_</div>
+                <div class="code-slot" id="slot-3">_</div>
+                <div class="code-slot" id="slot-4">_</div>
+                <div class="code-slot" id="slot-5">_</div>
+                <div class="code-slot" id="slot-6">_</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Talent -->
+    <div id="screen-talent-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            תחנת "תווי הכישרון"<br>
+            הגיעו לפארק המדע ומצאו את מתחם הקול. שם תמצאו קסילופונים מסוגים שונים: אבן (ליטופון) ומתכת (מטלופון).<br>
+            האתגר המוזיקלי: נסו לנגן על לוחות שונים בקסילופונים. שימו לב: כיצד אורך הלוח משפיע על גובה הצליל? האם לוח ארוך נשמע נמוך יותר מלוח קצר?<br>
+            המשימה: מהו המונח המקצועי המתאר את גובה הצליל?
+            <div class="input-container">
+                <input type="text" id="input-talent" class="hitech-input" placeholder="הקלד מילה...">
+                <button onclick="checkTalent()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1Ws5UkKh7F8iq_rFtr03q1ZSbCp6DViCj" class="nav-btn btn-prev" onclick="goToScreen(3)">
+    </div>
+
+    <div id="screen-talent-success" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            כל הכבוד! הצלחתם במשימת 'תווי הכישרון'.<br>
+            כפי שראיתם, גובה הצליל (הטון) נקבע על פי תכונות הלוח. ב'חטיבה המתחדשת', כמו במוזיקה, כל אחד מכם מביא 'טון' ייחודי משלו. כשאנחנו משלבים את הקולות השונים שלנו בהרמוניה קבוצתית, אנחנו יוצרים מנגינה קהילתית עשירה ועוצמתית שגדולה מסך חלקיה.<br>
+            הספרה שלכם לכספת היא 5
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
+    </div>
+
+    <!-- Newton -->
+    <div id="screen-newton-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            היעזרו בשילוט והגיעו אל מעבדה 4, הגעתם לתחנה ייחודית שמשלבת את תחום התנ"ך בתכן מדעי<br>
+            פתחו תנ"ך בספר משלי פרק טו' פסוק א' וענו על השאלה:<br>
+            מהי המילה בפסוק המתארת כעס?<br>
+            הקלידו את המילה במלואה כפי שהיא מופיעה בפסוק בדיוק
+            <div class="input-container">
+                <input type="text" id="input-newton-1" class="hitech-input" placeholder="הקלד מילה...">
+                <button onclick="checkNewton1()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1Ws5UkKh7F8iq_rFtr03q1ZSbCp6DViCj" class="nav-btn btn-prev" onclick="goToScreen(3)">
+    </div>
+    
+    <div id="screen-newton-2" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            שגרו טיל לגובה 30 ס"מ והראו למורה. הזינו את קוד המעבר:
+            <div class="input-container">
+                <input type="number" id="input-newton-3" class="hitech-input" placeholder="000">
+                <button onclick="checkNewton3()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1Ws5UkKh7F8iq_rFtr03q1ZSbCp6DViCj" class="nav-btn btn-prev" onclick="goToScreen('newton-1')">
+    </div>
+
+    <div id="screen-newton-success" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            כל הכבוד! הצלחתם במשימת "ערכי ניוטון".<br>
+            ראיתם בתחנה זו כיצד השילוב המדעי-תנ"כי הופך את הלמידה למרתקת ומשמעותית יותר. נושא הלמידה ההוליסטית – השילוב בין תחומי דעת שונים זה בזה – הוא אחת מאבני היסוד של "החטיבה המתחדשת", ואנו מקווים כי החיבור שחוויתם כאן יעניק לכם השראה להמשיך ולחבר עולמות בדרככם.<br>
+            הספרה שקיבלתם היא: 9
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
+    </div>
+
+    <!-- Air -->
+    <div id="screen-air-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box" style="font-size: 1.1rem;">
+            הגיעו למוזיאון המדע וחפשו את המוצג שנקרא "שולחן אוויר".<br>
+            האתגר המדעי:<br>
+            שלב א' (ללא אוויר): נסו להניע את המכוניות על גבי השולחן כשהוא כבוי. שימו לב למאמץ הנדרש מכם כדי להזיז אותן.<br>
+            שלב ב' (עם אוויר): הפעילו את השולחן. כעת, הניעו שוב את המכוניות והבחינו בשינוי הדרמטי בתנועתן – הן מחליקות בקלות ובמהירות רבה יותר.<br>
+            המשימה:<br>
+            התבוננו היטב בתוצאות הניסוי: המעבר בין שני המצבים חשף אתכם לכוח פיזיקלי שמשפיע על כל תנועה בעולם שלנו. כאשר הפעלנו את האוויר, הפחתנו משמעותית גורם אחד מרכזי שמתנגד לתנועה ומאט אותה.<br>
+            מהו הגורם שהפחתנו בתחנה זו?
+            <div class="input-container">
+                <input type="text" id="input-air" class="hitech-input" placeholder="הקלד מילה...">
+                <button onclick="checkAir()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1Ws5UkKh7F8iq_rFtr03q1ZSbCp6DViCj" class="nav-btn btn-prev" onclick="goToScreen(3)">
+    </div>
+
+    <div id="screen-air-success" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            כל הכבוד! זיהיתם את הכוח המעכב. בעזרת הפחתת החיכוך, המערכת פועלת בצורה חלקה ויעילה – בדיוק כפי שאנו שואפים ליצור בחטיבה המתחדשת סביבה שמאפשרת לכם לנוע קדימה ללא חסמים.<br>
+            הספרה שלכם לכספת: 4
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
+    </div>
+
+    <!-- Pioneers -->
+    <div id="screen-pioneers-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box" style="font-size: 1.1rem;">
+            הגיעו ליחידה הרפואית וחפשו את עמדת הסימולטור. הצטרפו להדגמה המרתקת של המדריכים וגלו כיצד מתבצע הליך הצינטור.<br>
+            האתגר הרפואי:<br>
+            במהלך ההדגמה, תצפו בדרך שבה המומחים (ואולי גם אתם!) משתמשים בסימולטור כדי לפתוח חסימות ולהשיב זרימה תקינה ללב. שימו לב במיוחד לתהליך שבו מנפחים את בלונית הקיבוע בתוך העורק.
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen('pioneers-2')">
+        <img src="https://lh3.googleusercontent.com/d/1Ws5UkKh7F8iq_rFtr03q1ZSbCp6DViCj" class="nav-btn btn-prev" onclick="goToScreen(3)">
+    </div>
+
+    <div id="screen-pioneers-2" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            המשימה:<br>
+            נסו להבין מהו החומר המוזרק לבלונית. זהו חומר שאינו ניתן לדחיסה, מה שמאפשר לרופא לשלוט בדיוק מרבי על עוצמת הניפוח.<br>
+            מהו מצב הצבירה של החומר הנמצא בתוך הבלונית?<br>
+            הקלידו את התשובה במלבן מטה כדי לקבל את הספרה הבאה לקוד הכספת.
+            <div class="input-container">
+                <input type="text" id="input-pioneers" class="hitech-input" placeholder="הקלד מילה...">
+                <button onclick="checkPioneers()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1Ws5UkKh7F8iq_rFtr03q1ZSbCp6DViCj" class="nav-btn btn-prev" onclick="goToScreen('pioneers-1')">
+    </div>
+
+    <div id="screen-pioneers-success" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            כל הכבוד! הצלחתם במשימת 'פורצי דרך'.<br>
+            ישראל היא מובילה עולמית בפיתוחים רפואיים, והשימוש בטכנולוגיות פורצות דרך כגון הסטנט שהמדריך יראה לכם הוא דוגמה לאחריות אישית ואקטיביות שמשנה חיים. כפי שהרופאים פועלים בדיוק רב כדי להציל חיים ולהסיר חסימות, כך גם אנחנו בחטיבה המתחדשת מאמינים ביכולתכם לפרוץ דרך, ליזום ולקחת אחריות על העתיד שלכם ושל החברה.<br>
+            הספרה שלכם לכספת היא 3
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
+    </div>
+
+    <!-- Know Yourself -->
+    <div id="screen-know-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box" style="font-size: 1.1rem;">
+            תחנת "הידעת על עצמך"<br>
+            הגיעו לתערוכת "הידעת" במוזיאון הרפואה. עליכם לאתר שלושה מוצגים: העין, האוזן והעור. בכל מוצג תצטרכו לענות על שאלה אחת כדי להתקדם.<br>
+            האתגר:<br>
+            עליכם למצוא את התשובות למוצגים בעזרת המידע הקיים בתערוכה. השלימו את שלוש המשימות כדי לקבל את הספרה הסודית.<br>
+            משימה 1 (האוזן): מה אחראי על שיווי המשקל בגופינו? (הקלידו תשובתכם מטה ללא ה' הידיעה)
+            <div class="input-container">
+                <input type="text" id="input-know-1" class="hitech-input" placeholder="תשובה...">
+                <button onclick="checkKnow1()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-know-2" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            משימה 2 (העור): מהו מספר התאים שהגוף מאבד בכל יום?
+            <div class="input-container">
+                <input type="text" id="input-know-2" class="hitech-input" placeholder="">
+                <button onclick="checkKnow2()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-know-3" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box">
+            משימה 3 (העין): לפי השלט, מהו אורך החיים הממוצע של ריס ממוצע?
+            <div class="input-container">
+                <input type="text" id="input-know-3" class="hitech-input" placeholder="">
+                <button onclick="checkKnow3()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold">בדוק</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-know-success" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
+        <div class="content-box" style="font-size: 1.1rem;">
+            כל הכבוד! למדתם להכיר את המנגנונים המופלאים המרכיבים את הגוף שלכם. היכרות עם המערכות הללו היא הבסיס ללקיחת אחריות אישית על הבריאות והחוסן שלכם – ערך מרכזי בחטיבה המתחדשת. רק מי שמתבונן פנימה ומבין את המורכבות שלו, יכול להפוך לאדם משפיע ובוגר יותר.<br>
+            הספרה שלכם לכספת היא: 7
+        </div>
+        <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
+    </div>
+
+    <script>
+        let score = 0;
+        let completedStations = { talent: false, newton: false, air: false, pioneers: false, know: false };
+        let foundDigits = { 1: null, 2: null, 3: null, 4: null, 5: null, 6: null };
+
+        function updateSlots() {
+            for(let i=1; i<=6; i++) {
+                if(foundDigits[i]) document.getElementById('slot-'+i).innerText = foundDigits[i];
+            }
+        }
+
+        function showFeedback(msg) {
+            const box = document.getElementById('feedback-box');
+            box.innerText = msg;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 3000);
+        }
+
+        function goToScreen(s) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            const target = typeof s === 'number' ? 'screen-'+s : 'screen-'+s;
+            document.getElementById(target).classList.add('active');
+            
+            const scoreBar = document.getElementById('score-bar');
+            if (['3', 'talent-1', 'talent-success', 'newton-1', 'newton-2', 'newton-success', 'air-1', 'air-success', 'pioneers-1', 'pioneers-2', 'pioneers-success', 'know-1', 'know-2', 'know-3', 'know-success'].includes(s.toString())) {
+                scoreBar.style.display = 'block';
+            } else {
+                scoreBar.style.display = 'none';
+            }
+
+            if(s === 1) setTimeout(() => document.getElementById('next-1').classList.remove('hidden'), 2000);
+            if(s === 2) setTimeout(() => document.getElementById('next-2').classList.remove('hidden'), 2000);
+        }
+
+        function startTalent() { if(!completedStations.talent) goToScreen('talent-1'); }
+        function startNewton() { if(!completedStations.newton) goToScreen('newton-1'); }
+        function startAir() { if(!completedStations.air) goToScreen('air-1'); }
+        function startPioneers() { if(!completedStations.pioneers) goToScreen('pioneers-1'); }
+        function startKnow() { if(!completedStations.know) goToScreen('know-1'); }
+        
+        function checkTalent() {
+            if(document.getElementById('input-talent').value.trim() === "טון") {
+                score += 20; document.getElementById('current-score').innerText = score;
+                completedStations.talent = true; foundDigits[4] = 5;
+                document.getElementById('st-talent').classList.add('completed');
+                updateSlots(); goToScreen('talent-success');
+            } else showFeedback("תשובתך שגויה, נסה שוב");
+        }
+        
+        function checkNewton1() { 
+            if(document.getElementById('input-newton-1').value.trim() === "חמה") goToScreen('newton-2'); 
+            else showFeedback("תשובתך שגויה, נסה שוב"); 
+        }
+        
+        function checkNewton3() { 
+            if(document.getElementById('input-newton-3').value === "123") {
+                score += 20; document.getElementById('current-score').innerText = score;
+                completedStations.newton = true; foundDigits[1] = 9;
+                document.getElementById('st-newton').classList.add('completed');
+                updateSlots(); goToScreen('newton-success');
+            } else showFeedback("תשובתך שגויה, נסה שוב"); 
+        }
+
+        function checkAir() {
+            if(document.getElementById('input-air').value.trim() === "חיכוך") {
+                score += 20; document.getElementById('current-score').innerText = score;
+                completedStations.air = true; foundDigits[2] = 4;
+                document.getElementById('st-air').classList.add('completed');
+                updateSlots(); goToScreen('air-success');
+            } else showFeedback("תשובתך שגויה, נסה שוב");
+        }
+
+        function checkPioneers() {
+            if(document.getElementById('input-pioneers').value.trim() === "נוזל") {
+                score += 20; document.getElementById('current-score').innerText = score;
+                completedStations.pioneers = true; foundDigits[3] = 3;
+                document.getElementById('st-pioneers').classList.add('completed');
+                updateSlots(); goToScreen('pioneers-success');
+            } else showFeedback("תשובתך שגויה, נסה שוב");
+        }
+
+        function checkKnow1() { if(document.getElementById('input-know-1').value.trim() === "תעלות קשתיות") goToScreen('know-2'); else showFeedback("תשובתך שגויה, נסה שוב"); }
+        function checkKnow2() { if(document.getElementById('input-know-2').value.trim() === "10 מיליארד") goToScreen('know-3'); else showFeedback("תשובתך שגויה, נסה שוב"); }
+        function checkKnow3() { 
+            if(document.getElementById('input-know-3').value.trim() === "150 יום") {
+                score += 20; document.getElementById('current-score').innerText = score;
+                completedStations.know = true; foundDigits[5] = 7;
+                document.getElementById('st-know').classList.add('completed');
+                updateSlots(); goToScreen('know-success');
+            } else showFeedback("תשובתך שגויה, נסה שוב");
+        }
+        
+        window.onload = () => setTimeout(() => document.getElementById('next-1').classList.remove('hidden'), 2000);
+    </script>
+</body>
+</html>
