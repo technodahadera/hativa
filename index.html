@@ -2,40 +2,57 @@
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Platform Challenge</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap');
         :root { --primary: #00f2ff; --bg-dark: #0a0f1e; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Assistant', sans-serif; background-color: var(--bg-dark); color: white; overflow: hidden; }
-        .screen { display: none; width: 100vw; height: 100vh; background-size: cover; background-repeat: no-repeat; background-position: center; position: relative; }
-        .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        
+        /* הסרת ה-overflow: hidden כדי לאפשר גלילה במידת הצורך */
+        body, html { margin: 0; padding: 0; width: 100%; min-height: 100%; font-family: 'Assistant', sans-serif; background-color: var(--bg-dark); color: white; overflow-x: hidden; }
+        
+        /* שימוש ב-min-height מאפשר למסך להתארך אם התוכן בו ארוך */
+        .screen { display: none; width: 100vw; min-height: 100vh; background-size: cover; background-repeat: no-repeat; background-position: center; position: relative; }
+        
+        /* הוספת ריווח תחתון (padding-bottom) כדי שכפתורי הניווט לא יסתירו את התוכן */
+        .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px 100px 20px; box-sizing: border-box; }
+        
         .nav-btn { cursor: pointer; transition: transform 0.3s ease; }
         .btn-next { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 120px; z-index: 100; animation: pulse 2s infinite; }
         .btn-next-adj { position: fixed; bottom: 20px; left: 75%; width: 100px; z-index: 100; animation: pulse 2s infinite; }
         .btn-prev { position: fixed; bottom: 20px; right: 20px; width: 70px; z-index: 100; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
         
-        .stations-grid-wrapper { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; width: 100%; padding: 0 20px; }
-        .stations-row { display: flex; justify-content: center; align-items: center; gap: 20px; width: 100%; }
-        .station-item { position: relative; cursor: pointer; text-align: center; width: 15%; max-width: 120px; }
+        /* הסרת המיקום האבסולוטי כדי למנוע חיתוך של התחנות במסך קטן */
+        .stations-grid-wrapper { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; width: 100%; max-width: 800px; padding: 0; margin: auto; }
+        
+        /* הוספת flex-wrap כדי שהתחנות ירדו שורה במסך צר */
+        .stations-row { display: flex; justify-content: center; align-items: center; gap: 15px; width: 100%; flex-wrap: wrap; }
+        .station-item { position: relative; cursor: pointer; text-align: center; width: 28%; max-width: 120px; min-width: 70px; }
         .station-logo { width: 100%; border-radius: 20px; border: 2px solid var(--primary); }
         .station-item.completed { filter: grayscale(1); cursor: default; }
         .check-mark { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px; background: #22c55e; border-radius: 50%; display: none; justify-content: center; align-items: center; font-size: 16px; }
         .completed .check-mark { display: flex; }
         
-        .code-display { display: flex; gap: 10px; margin-top: 10px; }
+        .code-display { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
         .code-slot { width: 45px; height: 45px; border: 2px solid var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold; background: rgba(0,0,0,0.5); color: var(--primary); }
         
         #score-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); padding: 5px 20px; border-radius: 30px; border: 1px solid var(--primary); z-index: 1000; font-size: 1rem; display: none; }
-        .hitech-input { background: rgba(15, 23, 42, 0.9); border: 1px solid var(--primary); color: white; padding: 8px; border-radius: 8px; font-size: 1.2rem; width: 220px; text-align: center; }
-        .input-container { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; }
-        #feedback-box { position: fixed; top: 10%; left: 50%; transform: translateX(-50%); background: rgba(255, 0, 0, 0.9); color: white; padding: 10px 20px; border-radius: 10px; display: none; z-index: 5000; }
-        .title-header { font-size: 3rem; font-weight: 800; color: white; text-align: center; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 20px; }
-        .reset-btn { position: fixed; top: 10px; right: 10px; background: #ef4444; color: white; padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; }
         
-        .content-box { text-align: center; color: white; font-size: 1.3rem; line-height: 1.4; max-width: 90%; display: flex; flex-direction: column; align-items: center; justify-content: center; height: auto; padding: 20px; background: rgba(0,0,0,0.6); border-radius: 20px; }
+        /* התאמת תיבות הטקסט למסך */
+        .hitech-input { background: rgba(15, 23, 42, 0.9); border: 1px solid var(--primary); color: white; padding: 8px; border-radius: 8px; font-size: 1.2rem; width: 100%; max-width: 220px; text-align: center; box-sizing: border-box; }
+        .input-container { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; width: 100%; }
+        
+        #feedback-box { position: fixed; top: 10%; left: 50%; transform: translateX(-50%); background: rgba(255, 0, 0, 0.9); color: white; padding: 10px 20px; border-radius: 10px; display: none; z-index: 5000; width: 90%; max-width: 300px; text-align: center; }
+        
+        /* שימוש ב-clamp כדי שהכותרת תגדל/תקטן בהתאם למסך */
+        .title-header { font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; color: white; text-align: center; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 20px; }
+        
+        .reset-btn { position: fixed; top: 10px; right: 10px; background: #ef4444; color: white; padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; z-index: 1000; }
+        
+        /* תיבת התוכן גמישה עכשיו ומותאמת לגבולות המסך */
+        .content-box { text-align: center; color: white; font-size: clamp(1rem, 4vw, 1.3rem); line-height: 1.4; width: 100%; max-width: 600px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.6); border-radius: 20px; box-sizing: border-box; margin: auto; }
     </style>
 </head>
 <body>
@@ -82,7 +99,6 @@
         </div>
     </div>
     
-    <!-- Talent -->
     <div id="screen-talent-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
         <div class="content-box">
             תחנת "תווי הכישרון"<br>
@@ -106,7 +122,6 @@
         <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
     </div>
 
-    <!-- Newton -->
     <div id="screen-newton-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
         <div class="content-box">
             היעזרו בשילוט והגיעו אל מעבדה 4, הגעתם לתחנה ייחודית שמשלבת את תחום התנ"ך בתכן מדעי<br>
@@ -141,7 +156,6 @@
         <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
     </div>
 
-    <!-- Air -->
     <div id="screen-air-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
         <div class="content-box" style="font-size: 1.1rem;">
             הגיעו למוזיאון המדע וחפשו את המוצג שנקרא "שולחן אוויר".<br>
@@ -167,7 +181,6 @@
         <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
     </div>
 
-    <!-- Pioneers -->
     <div id="screen-pioneers-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
         <div class="content-box" style="font-size: 1.1rem;">
             הגיעו ליחידה הרפואית וחפשו את עמדת הסימולטור. הצטרפו להדגמה המרתקת של המדריכים וגלו כיצד מתבצע הליך הצינטור.<br>
@@ -201,7 +214,6 @@
         <img src="https://lh3.googleusercontent.com/d/1gO5BE_mn5SuhQlLbLCMFuYFWqy_tnJuJ" class="nav-btn btn-next" onclick="goToScreen(3)">
     </div>
 
-    <!-- Know Yourself -->
     <div id="screen-know-1" class="screen" style="background-image: url('https://lh3.googleusercontent.com/d/17128GAQJISF8gJwFkiNz3RFKLpnqPAjP');">
         <div class="content-box" style="font-size: 1.1rem;">
             תחנת "הידעת על עצמך"<br>
